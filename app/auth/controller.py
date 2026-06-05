@@ -6,6 +6,7 @@ from app.auth.model import AuthUserResponse, RefreshRequest, Token, User, Create
 from datetime import timedelta
 from app.auth.service import authenticate_user, create_access_token, create_refresh_token, register_user, verify_refresh_token
 from app.database.core import SessionDep
+from app.logging import ApiResponses, ErrorResponse
 
 
 router = APIRouter(
@@ -42,7 +43,7 @@ async def login(
         )
     return auth_response
 
-@router.post("/refresh", response_model=Token)
+@router.post("/refresh", response_model=Token, status_code=status.HTTP_200_OK,responses=ApiResponses.COMMON)
 async def refresh_token(
     refresh_request: Annotated[RefreshRequest, Body()],
     db: SessionDep

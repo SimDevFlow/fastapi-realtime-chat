@@ -7,13 +7,13 @@ class Token(BaseModel):
 
 
 class User(BaseModel):
-    username: str
-    email: str | None = None
-    full_name: str | None = None
+    username: str = Field(max_length=50)
+    email: str | None = Field(default=None, max_length=100)
+    full_name: str | None = Field(default=None, max_length=100)
     disabled: bool | None = None
 
 class CreateUser(User):
-    password: str
+    password: str = Field(min_length=8, max_length=128)
 
     
 class Users(SQLModel, table=True):
