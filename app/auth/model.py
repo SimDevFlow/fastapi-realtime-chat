@@ -3,11 +3,7 @@ from sqlmodel import SQLModel, Field
 
 class Token(BaseModel):
     access_token: str
-    token_type: str
-
-
-class TokenData(BaseModel):
-    username: str | None = None
+    refresh_token: str
 
 
 class User(BaseModel):
@@ -20,7 +16,7 @@ class CreateUser(User):
     password: str
 
     
-class UserInDB(SQLModel, table=True):
+class Users(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     username: str = Field(index=True, unique=True, max_length=50)
     email: str = Field(index=True, unique=True, max_length=100)
@@ -31,4 +27,12 @@ class UserInDB(SQLModel, table=True):
 class AuthUserResponse(BaseModel):
     user: User
     access_token: str
-    token_type: str
+    refresh_token: str
+    
+class RefreshToken(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(index=True, foreign_key="users.id")
+    refresh_token: str
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
