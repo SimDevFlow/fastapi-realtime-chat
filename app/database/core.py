@@ -7,7 +7,7 @@ from app.config import DATABASE_URL
 
 connect_args = {"check_same_thread": False}
 
-engine = create_engine(DATABASE_URL, echo=True)
+engine = create_engine(DATABASE_URL, echo=False)
 
 def create_db_and_tables():
     SQLModel.metadata.create_all(engine)
