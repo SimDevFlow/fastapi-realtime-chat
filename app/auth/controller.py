@@ -4,7 +4,7 @@ from fastapi import Body, Depends, APIRouter, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from app.auth.model import AuthUserResponse, RefreshRequest, Token, User, CreateUser
 from datetime import timedelta
-from app.auth.service import authenticate_user, create_access_token, create_refresh_token, register_user, verify_refresh_token
+from app.auth.service import authenticate_user, create_access_token, create_refresh_token, register_user, verify_refresh_token,get_current_user
 from app.database.core import SessionDep
 from app.logging import ApiResponses, ErrorResponse
 
@@ -58,3 +58,16 @@ async def refresh_token(
     new_access_token = create_access_token(data={"sub": user_id})
     new_refresh_token = create_refresh_token(user_id, db)
     return Token(access_token=new_access_token, refresh_token=new_refresh_token)
+
+
+@router.post("/me", response_model=User, status_code=status.HTTP_200_OK, responses=ApiResponses.COMMON)
+async def get_current_user(
+    current_user: Annotated[User, Depends(get_current_user)]
+) -> User:
+    if not current_user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return current_user

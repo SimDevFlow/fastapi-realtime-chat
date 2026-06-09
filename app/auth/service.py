@@ -1,18 +1,21 @@
 from datetime import datetime, timedelta, timezone
+from typing import Annotated
+from fastapi import Depends
 import jwt
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer, OAuth2PasswordBearer
 from pwdlib import PasswordHash
 from sqlmodel import Session, select
 
 from app.auth.model import AuthUserResponse, CreateUser, RefreshToken, User, Users
 from app.config import ALGORITHM, SECRET_KEY
+from app.database.core import SessionDep
 
 
 password_hash = PasswordHash.recommended()
 
 DUMMY_HASH = password_hash.hash("dummypassword")
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
+security = HTTPBearer()
 
 def verify_password(plain_password, hashed_password):
     return password_hash.verify(plain_password, hashed_password)
@@ -54,7 +57,7 @@ def authenticate_user(username: str, password: str, db: Session) -> AuthUserResp
             full_name=user.full_name,
             disabled=user.disabled
         ),
-            access_token=create_access_token(data={"sub": user.id}),
+            access_token=create_access_token(data={"sub": str(user.id)}),
             refresh_token=create_refresh_token(user.id, db)
     )
 
@@ -70,7 +73,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None):
 
 def create_refresh_token(user_id: int, db: Session) -> str:
     refresh_token = jwt.encode(
-        {"user_id": user_id, "exp": datetime.now(timezone.utc) + timedelta(days=7)},
+        {"user_id": str(user_id), "exp": datetime.now(timezone.utc) + timedelta(days=7)},
         SECRET_KEY,
         algorithm=ALGORITHM,
     )
@@ -93,5 +96,23 @@ def verify_refresh_token(token: str, db: Session) -> int | None:
         db.commit()
         create_refresh_token(user_id, db)
         return user_id
+    except jwt.PyJWTError:
+        return None
+
+def get_current_user(token: Annotated[HTTPAuthorizationCredentials, Depends(security)], db: SessionDep) -> User | None:
+    try:
+        payload = jwt.decode(token.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id: int = payload.get("sub")
+        if user_id is None:
+            return None
+        user = db.exec(select(Users).where(Users.id == user_id)).first()
+        if user is None:
+            return None
+        return User(
+            username=user.username,
+            email=user.email,
+            full_name=user.full_name,
+            disabled=user.disabled
+        )
     except jwt.PyJWTError:
         return None
